@@ -1,0 +1,33 @@
+<?php
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    /**
+     * Run the migrations.
+     */
+   public function up(): void
+{
+    Schema::create('transactions', function (Blueprint $table) {
+        $table->id();
+        $table->foreignId('mainan_id')->constrained()->onDelete('cascade'); // Terhubung ke tabel mainans
+        $table->string('nama_pembeli');
+        $table->text('alamat_pembeli');
+        $table->integer('jumlah');
+        $table->bigInteger('total_harga');
+        $table->string('status')->default('pending'); // Status pesanan: pending, diproses, dikirim
+        $table->timestamps();
+    });
+}
+
+    /**
+     * Reverse the migrations.
+     */
+    public function down(): void
+    {
+        Schema::dropIfExists('transactions');
+    }
+};
