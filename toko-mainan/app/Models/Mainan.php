@@ -9,12 +9,17 @@ class Mainan extends Model
 {
     use HasFactory;
 
-    // Tambahkan ini
     protected $fillable = [
         'nama',
         'deskripsi',
         'harga',
         'stok',
         'gambar',
+        'kategori',
+        'featured',
+    ];
+
+    protected $casts = [
+        'featured' => 'boolean',
     ];
 }

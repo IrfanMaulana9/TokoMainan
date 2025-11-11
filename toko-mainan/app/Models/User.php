@@ -21,7 +21,8 @@ class User extends Authenticatable
         'name',
         'email',
         'password',
-        'alamat'
+        'alamat',
+        'role', // Added role field to fillable
     ];
 
     /**

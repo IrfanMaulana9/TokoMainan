@@ -4,7 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Models\Mainan;
 use App\Models\Transaction;
+use App\Models\Cart;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 
 class TransactionController extends Controller
 {
@@ -47,6 +49,67 @@ class TransactionController extends Controller
         ]);
 
         // 6. Arahkan kembali dengan pesan sukses
+        return redirect('/')->with('success', 'Pesananmu berhasil dibuat!');
+    }
+
+    public function checkoutCart()
+    {
+        $cartItems = Cart::where('user_id', Auth::id())
+            ->with('mainan')
+            ->get();
+
+        if ($cartItems->isEmpty()) {
+            return redirect()->route('cart.index')->with('error', 'Keranjang Anda kosong!');
+        }
+
+        $total = $cartItems->sum(function ($item) {
+            return $item->mainan->harga * $item->jumlah;
+        });
+
+        return view('public.checkout-cart', compact('cartItems', 'total'));
+    }
+
+    public function storeCart(Request $request)
+    {
+        $request->validate([
+            'nama_pembeli' => 'required|string|max:255',
+            'alamat_pembeli' => 'required|string',
+        ]);
+
+        $cartItems = Cart::where('user_id', Auth::id())
+            ->with('mainan')
+            ->get();
+
+        if ($cartItems->isEmpty()) {
+            return redirect()->route('cart.index')->with('error', 'Keranjang Anda kosong!');
+        }
+
+        // Process each cart item
+        foreach ($cartItems as $cartItem) {
+            $mainan = $cartItem->mainan;
+
+            // Check stock
+            if ($mainan->stok < $cartItem->jumlah) {
+                return back()->with('error', "Stok {$mainan->nama} tidak mencukupi!");
+            }
+
+            // Reduce stock
+            $mainan->stok -= $cartItem->jumlah;
+            $mainan->save();
+
+            // Create transaction
+            Transaction::create([
+                'mainan_id' => $mainan->id,
+                'nama_pembeli' => $request->nama_pembeli,
+                'alamat_pembeli' => $request->alamat_pembeli,
+                'jumlah' => $cartItem->jumlah,
+                'total_harga' => $mainan->harga * $cartItem->jumlah,
+            ]);
+        }
+
+        // Clear cart
+        Cart::where('user_id', Auth::id())->delete();
+
         return redirect('/')->with('success', 'Pesananmu berhasil dibuat!');
     }
 
