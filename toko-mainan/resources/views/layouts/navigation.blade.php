@@ -5,7 +5,7 @@
             <div class="flex items-center">
                 <!-- Logo -->
                 <div class="shrink-0 flex items-center">
-                    <a href="{{ route('home') }}" class="flex items-center gap-2">
+                    <a href="{{ Auth::check() && Auth::user()->role == 'admin' ? route('admin.mainans.index') : route('home') }}" class="flex items-center gap-2">
                         <div class="text-3xl">🧸</div>
                         <div class="text-2xl font-bold text-white hidden sm:block">
                             ToyHub
@@ -15,18 +15,29 @@
 
                 <!-- Navigation Links -->
                 <div class="hidden space-x-1 sm:-my-px sm:ms-10 sm:flex">
-                    <a href="{{ route('home') }}" class="text-white hover:bg-white/20 px-3 py-2 rounded-md text-sm font-medium transition duration-200">
-                        Beranda
-                    </a>
-                    <a href="{{ route('products.catalog') }}" class="text-white hover:bg-white/20 px-3 py-2 rounded-md text-sm font-medium transition duration-200">
-                        Produk
-                    </a>
-                    <a href="{{ route('about') }}" class="text-white hover:bg-white/20 px-3 py-2 rounded-md text-sm font-medium transition duration-200">
-                        Tentang
-                    </a>
-                    <a href="{{ route('contact') }}" class="text-white hover:bg-white/20 px-3 py-2 rounded-md text-sm font-medium transition duration-200">
-                        Kontak
-                    </a>
+                    @if(Auth::check() && Auth::user()->role == 'admin')
+                        <!-- Admin Navigation -->
+                        <a href="{{ route('admin.mainans.index') }}" class="text-white hover:bg-white/20 px-3 py-2 rounded-md text-sm font-medium transition duration-200">
+                            Manajemen Mainan
+                        </a>
+                        <a href="{{ route('admin.transactions.index') }}" class="text-white hover:bg-white/20 px-3 py-2 rounded-md text-sm font-medium transition duration-200">
+                            Pesanan Masuk
+                        </a>
+                    @else
+                        <!-- User Navigation -->
+                        <a href="{{ route('home') }}" class="text-white hover:bg-white/20 px-3 py-2 rounded-md text-sm font-medium transition duration-200">
+                            Beranda
+                        </a>
+                        <a href="{{ route('products.catalog') }}" class="text-white hover:bg-white/20 px-3 py-2 rounded-md text-sm font-medium transition duration-200">
+                            Produk
+                        </a>
+                        <a href="{{ route('about') }}" class="text-white hover:bg-white/20 px-3 py-2 rounded-md text-sm font-medium transition duration-200">
+                            Tentang
+                        </a>
+                        <a href="{{ route('contact') }}" class="text-white hover:bg-white/20 px-3 py-2 rounded-md text-sm font-medium transition duration-200">
+                            Kontak
+                        </a>
+                    @endif
                 </div>
             </div>
 
@@ -43,20 +54,22 @@
                     </label>
                 </div>
 
-                <!-- Updated cart icon with dynamic counter -->
                 @auth
-                    <a href="{{ route('cart.index') }}" class="text-white hover:bg-white/20 p-2 rounded-md transition duration-200 relative">
-                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
-                        </svg>
-                        <span id="cart-count" class="absolute top-0 right-0 bg-red-500 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center font-bold">
-                            {{ Auth::check() ? \App\Models\Cart::where('user_id', Auth::id())->count() : 0 }}
-                        </span>
-                    </a>
+                    @if(Auth::user()->role != 'admin')
+                        <!-- Cart icon for regular users only -->
+                        <a href="{{ route('cart.index') }}" class="text-white hover:bg-white/20 p-2 rounded-md transition duration-200 relative">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z" />
+                            </svg>
+                            <span id="cart-count" class="absolute top-0 right-0 bg-red-500 text-white text-xs rounded-full w-5 h-5 flex items-center justify-center font-bold">
+                                {{ \App\Models\Cart::where('user_id', Auth::id())->count() }}
+                            </span>
+                        </a>
+                    @endif
                 @endauth
 
                 @auth
-                    <!-- JIKA SUDAH LOGIN: Tampilkan Dropdown Nama -->
+                    <!-- Dropdown Menu -->
                     <x-dropdown align="right" width="48">
                         <x-slot name="trigger">
                             <button class="inline-flex items-center px-3 py-2 border border-transparent text-sm leading-4 font-medium rounded-md text-white bg-white/20 hover:bg-white/30 focus:outline-none transition ease-in-out duration-150">
@@ -73,6 +86,16 @@
                             @if(Auth::user()->role == 'admin')
                                 <x-dropdown-link :href="route('admin.mainans.index')">
                                     {{ __('Manajemen Mainan') }}
+                                </x-dropdown-link>
+                                <x-dropdown-link :href="route('admin.transactions.index')">
+                                    {{ __('Pesanan Masuk') }}
+                                </x-dropdown-link>
+                            @else
+                                <x-dropdown-link :href="route('dashboard')">
+                                    {{ __('Dashboard Saya') }}
+                                </x-dropdown-link>
+                                <x-dropdown-link :href="route('cart.index')">
+                                    {{ __('Keranjang') }}
                                 </x-dropdown-link>
                             @endif
                             <x-dropdown-link :href="route('profile.edit')">
@@ -91,7 +114,7 @@
                         </x-slot>
                     </x-dropdown>
                 @else
-                    <!-- JIKA BELUM LOGIN (TAMU): Tampilkan Link Login -->
+                    <!-- Guest Links -->
                     <a href="{{ route('login') }}" class="text-white hover:bg-white/20 px-3 py-2 rounded-md text-sm font-medium transition duration-200">Log in</a>
                     <a href="{{ route('register') }}" class="bg-white text-purple-600 hover:bg-gray-100 px-4 py-2 rounded-md text-sm font-semibold transition duration-200">Daftar</a>
                 @endauth

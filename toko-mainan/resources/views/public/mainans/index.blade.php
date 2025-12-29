@@ -122,11 +122,11 @@
 
                         <!-- Buttons -->
                         <div class="flex gap-3">
-                            <button class="btn-secondary flex-1">
+                            <a href="{{ route('products.show', $mainan->id) }}" class="flex-1 py-3 px-4 rounded-xl border-2 border-purple-500 text-purple-600 dark:text-purple-400 font-bold hover:bg-purple-50 dark:hover:bg-purple-900/20 transition-all flex items-center justify-center">
                                 Detail
-                            </button>
+                            </a>
                             @if ($mainan->stok > 0)
-                                <a href="{{ route('buy.show', $mainan) }}" class="btn-primary flex-1 text-center">
+                                <a href="{{ route('buy.show', $mainan) }}" class="flex-1 py-3 px-4 rounded-xl bg-gradient-to-r from-purple-600 to-pink-600 text-white font-bold hover:from-purple-700 hover:to-pink-700 shadow-lg hover:shadow-purple-500/50 transform hover:scale-105 transition-all flex items-center justify-center">
                                     Beli
                                 </a>
                             @else

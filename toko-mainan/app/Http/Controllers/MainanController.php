@@ -88,9 +88,10 @@ class MainanController extends Controller
     /**
      * Display the specified resource.
      */
-    public function show(string $id)
+    public function show($id)
     {
-        //
+        $mainan = Mainan::findOrFail($id);
+        return view('public.mainans.show', compact('mainan'));
     }
 
     /**

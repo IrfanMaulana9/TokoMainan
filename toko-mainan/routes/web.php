@@ -13,6 +13,7 @@ use App\Http\Controllers\WebhookController;
 Route::get('/', [MainanController::class, 'index'])->name('home');
 
 Route::get('/produk', [MainanController::class, 'catalog'])->name('products.catalog');
+Route::get('/produk/{id}', [MainanController::class, 'show'])->name('products.show');
 Route::get('/tentang', function () {
     return view('public.about');
 })->name('about');
@@ -60,7 +61,8 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
 Route::middleware(['auth', 'admin'])->group(function () {
 
-    Route::get('/admin/transactions', [TransactionController::class, 'indexAdmin'])->name('admin.transactions');
+    Route::get('/admin/transactions', [TransactionController::class, 'indexAdmin'])->name('admin.transactions.index');
+    Route::patch('/admin/transactions/{id}/confirm', [TransactionController::class, 'confirmTransaction'])->name('admin.transactions.confirm');
 
 
     Route::resource('/admin/mainans', MainanController::class)->names('admin.mainans');

@@ -114,13 +114,12 @@
 
                                 <!-- Buttons -->
                                 <div class="flex gap-3">
-                                    <button class="btn-secondary flex-1">
+                                    <a href="{{ route('products.show', $mainan->id) }}" class="flex-1 py-3 px-4 rounded-xl border-2 border-purple-500 text-purple-600 dark:text-purple-400 font-bold hover:bg-purple-50 dark:hover:bg-purple-900/20 transition-all flex items-center justify-center">
                                         Detail
-                                    </button>
+                                    </a>
                                     @if ($mainan->stok > 0)
-                                        <!-- Changed from direct buy link to cart modal -->
-                                        <button onclick="openCartModal({{ $mainan->id }}, '{{ $mainan->nama }}', {{ $mainan->harga }}, {{ $mainan->stok }})" class="btn-primary flex-1">
-                                            Keranjang
+                                        <button onclick="openCartModal({{ $mainan->id }}, '{{ $mainan->nama }}', {{ $mainan->harga }}, {{ $mainan->stok }})" class="flex-1 py-3 px-4 rounded-xl bg-gradient-to-r from-purple-600 to-pink-600 text-white font-bold hover:from-purple-700 hover:to-pink-700 shadow-lg hover:shadow-purple-500/50 transform hover:scale-105 transition-all flex items-center justify-center">
+                                            Beli
                                         </button>
                                     @else
                                         <button class="flex-1 bg-gray-300 dark:bg-gray-600 text-gray-500 dark:text-gray-400 font-bold py-3 px-4 rounded-xl cursor-not-allowed">

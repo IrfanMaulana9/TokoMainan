@@ -12,8 +12,13 @@ class MainanSeeder extends Seeder
      */
     public function run(): void
     {
+        // Disable foreign key checks
+        \Illuminate\Support\Facades\Schema::disableForeignKeyConstraints();
+        
         // Hapus data mainan yang sudah ada
         Mainan::truncate();
+        
+        \Illuminate\Support\Facades\Schema::enableForeignKeyConstraints();
 
         // Data produk mainan per kategori
         $mainans = [
@@ -25,7 +30,7 @@ class MainanSeeder extends Seeder
                 'stok' => 15,
                 'kategori' => 'Robot',
                 'featured' => true,
-                'gambar' => 'robot-bumblebee.jpg',
+                'gambar' => 'mainan/robot-bumblebee.jpg',
             ],
             [
                 'nama' => 'Robot Optimus Prime',
@@ -34,7 +39,7 @@ class MainanSeeder extends Seeder
                 'stok' => 10,
                 'kategori' => 'Robot',
                 'featured' => true,
-                'gambar' => 'robot-optimus.jpg',
+                'gambar' => 'mainan/robot-optimus.jpg',
             ],
             [
                 'nama' => 'Robot Megatron',
@@ -43,7 +48,7 @@ class MainanSeeder extends Seeder
                 'stok' => 8,
                 'kategori' => 'Robot',
                 'featured' => false,
-                'gambar' => 'robot-megatron.jpg',
+                'gambar' => 'mainan/robot-megatron.jpg',
             ],
 
             // Kategori: Puzzle
@@ -54,7 +59,7 @@ class MainanSeeder extends Seeder
                 'stok' => 25,
                 'kategori' => 'Puzzle',
                 'featured' => true,
-                'gambar' => 'puzzle-landscape.jpg',
+                'gambar' => 'mainan/puzzle-landscape.jpg',
             ],
             [
                 'nama' => 'Puzzle 3D Gedung Burj Khalifa',
@@ -63,7 +68,7 @@ class MainanSeeder extends Seeder
                 'stok' => 12,
                 'kategori' => 'Puzzle',
                 'featured' => true,
-                'gambar' => 'puzzle-3d-burj.jpg',
+                'gambar' => 'mainan/puzzle-3d-burj.jpg',
             ],
             [
                 'nama' => 'Puzzle 500 Pieces Disney',
@@ -72,7 +77,7 @@ class MainanSeeder extends Seeder
                 'stok' => 30,
                 'kategori' => 'Puzzle',
                 'featured' => false,
-                'gambar' => 'puzzle-disney.jpg',
+                'gambar' => 'mainan/puzzle-disney.jpg',
             ],
 
             // Kategori: Boneka
@@ -83,7 +88,7 @@ class MainanSeeder extends Seeder
                 'stok' => 40,
                 'kategori' => 'Boneka',
                 'featured' => true,
-                'gambar' => 'boneka-teddy.jpg',
+                'gambar' => 'mainan/boneka-teddy.jpg',
             ],
             [
                 'nama' => 'Boneka Hello Kitty Pink',
@@ -92,7 +97,7 @@ class MainanSeeder extends Seeder
                 'stok' => 35,
                 'kategori' => 'Boneka',
                 'featured' => true,
-                'gambar' => 'boneka-hello-kitty.jpg',
+                'gambar' => 'mainan/boneka-hello-kitty.jpg',
             ],
             [
                 'nama' => 'Boneka Dinosaurus Hijau',
@@ -101,7 +106,7 @@ class MainanSeeder extends Seeder
                 'stok' => 20,
                 'kategori' => 'Boneka',
                 'featured' => false,
-                'gambar' => 'boneka-dinosaurus.jpg',
+                'gambar' => 'mainan/boneka-dinosaurus.jpg',
             ],
 
             // Kategori: Kendaraan
@@ -112,7 +117,7 @@ class MainanSeeder extends Seeder
                 'stok' => 18,
                 'kategori' => 'Kendaraan',
                 'featured' => true,
-                'gambar' => 'mobil-rc-ferrari.jpg',
+                'gambar' => 'mainan/mobil-rc-ferrari.jpg',
             ],
             [
                 'nama' => 'Mobil Diecast Lamborghini',
@@ -121,7 +126,7 @@ class MainanSeeder extends Seeder
                 'stok' => 50,
                 'kategori' => 'Kendaraan',
                 'featured' => false,
-                'gambar' => 'mobil-diecast-lamborghini.jpg',
+                'gambar' => 'mainan/mobil-diecast-lamborghini.jpg',
             ],
             [
                 'nama' => 'Helikopter Remote Control',
@@ -130,7 +135,7 @@ class MainanSeeder extends Seeder
                 'stok' => 8,
                 'kategori' => 'Kendaraan',
                 'featured' => true,
-                'gambar' => 'helikopter-rc.jpg',
+                'gambar' => 'mainan/helikopter-rc.jpg',
             ],
 
             // Kategori: Figure
@@ -141,7 +146,7 @@ class MainanSeeder extends Seeder
                 'stok' => 22,
                 'kategori' => 'Figure',
                 'featured' => true,
-                'gambar' => 'luffy.jpg',
+                'gambar' => 'mainan/luffy.jpg',
             ],
             [
                 'nama' => 'Figure Dragon Ball Goku',
@@ -150,7 +155,7 @@ class MainanSeeder extends Seeder
                 'stok' => 16,
                 'kategori' => 'Figure',
                 'featured' => true,
-                'gambar' => 'goku.jpg',
+                'gambar' => 'mainan/goku.jpg',
             ],
             [
                 'nama' => 'Figure Naruto Sasuke',
@@ -159,7 +164,7 @@ class MainanSeeder extends Seeder
                 'stok' => 14,
                 'kategori' => 'Figure',
                 'featured' => false,
-                'gambar' => 'sasuke.jpg',
+                'gambar' => 'mainan/sasuke.jpg',
             ],
 
             // Kategori: Lego
@@ -170,7 +175,7 @@ class MainanSeeder extends Seeder
                 'stok' => 10,
                 'kategori' => 'Lego',
                 'featured' => true,
-                'gambar' => 'lego-police-station.jpg',
+                'gambar' => 'mainan/lego-police-station.jpg',
             ],
             [
                 'nama' => 'Lego Star Wars X-Wing Fighter',
@@ -179,7 +184,7 @@ class MainanSeeder extends Seeder
                 'stok' => 7,
                 'kategori' => 'Lego',
                 'featured' => true,
-                'gambar' => 'lego-x-wing.jpg',
+                'gambar' => 'mainan/lego-xwing.jpg',
             ],
             [
                 'nama' => 'Lego Creator House',
@@ -188,7 +193,7 @@ class MainanSeeder extends Seeder
                 'stok' => 12,
                 'kategori' => 'Lego',
                 'featured' => false,
-                'gambar' => 'lego-house.jpg',
+                'gambar' => 'mainan/lego-house.jpg',
             ],
         ];
 

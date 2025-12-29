@@ -41,6 +41,7 @@ class TransactionController extends Controller
 
         // 5. Buat transaksi baru
         Transaction::create([
+            'user_id' => Auth::id(),
             'mainan_id' => $request->mainan_id,
             'nama_pembeli' => $request->nama_pembeli,
             'alamat_pembeli' => $request->alamat_pembeli,
@@ -99,6 +100,7 @@ class TransactionController extends Controller
 
             // Create transaction
             Transaction::create([
+                'user_id' => Auth::id(),
                 'mainan_id' => $mainan->id,
                 'nama_pembeli' => $request->nama_pembeli,
                 'alamat_pembeli' => $request->alamat_pembeli,
@@ -119,5 +121,15 @@ class TransactionController extends Controller
         // Kita perlu mengambil data transaksi beserta data mainannya (relasi)
         $transactions = Transaction::with('mainan')->latest()->get();
         return view('admin.transactions.index', compact('transactions'));
+    }
+
+    // Konfirmasi transaksi oleh admin
+    public function confirmTransaction($id)
+    {
+        $transaction = Transaction::findOrFail($id);
+        $transaction->status = 'sukses';
+        $transaction->save();
+
+        return redirect()->route('admin.transactions.index')->with('success', 'Pesanan berhasil dikonfirmasi!');
     }
 }

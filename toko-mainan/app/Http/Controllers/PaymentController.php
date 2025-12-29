@@ -4,16 +4,20 @@ namespace App\Http\Controllers;
 
 use App\Models\Cart;
 use App\Models\Transaction;
+use App\Services\PaymentGatewayService;
+use App\Services\PaymentProcessorService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Stripe\Stripe;
-use Stripe\PaymentIntent;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\DB;
 
 class PaymentController extends Controller
 {
-    public function __construct()
+    protected $paymentGateway;
+
+    public function __construct(PaymentGatewayService $paymentGateway)
     {
-        Stripe::setApiKey(config('services.stripe.secret'));
+        $this->paymentGateway = $paymentGateway;
     }
 
     /**
@@ -23,69 +27,23 @@ class PaymentController extends Controller
     {
         $request->validate([
             'nama_pembeli' => 'required|string|max:255',
-            'alamat_pembeli' => 'required|string',
-            'payment_method' => 'required|in:card,ewallet,bank_transfer,installment',
+            'alamat_pembeli' => 'required|string|max:1000',
+            'payment_method' => 'required|string',
+            'payment_submethod' => 'nullable|string',
         ]);
 
-        $cartItems = Cart::where('user_id', Auth::id())
-            ->with('mainan')
-            ->get();
-
-        if ($cartItems->isEmpty()) {
-            return response()->json(['error' => 'Keranjang kosong'], 400);
-        }
-
-        $total = $cartItems->sum(function ($item) {
-            return $item->mainan->harga * $item->jumlah;
-        });
-
         try {
-            if ($request->payment_method === 'card') {
-                $paymentIntent = PaymentIntent::create([
-                    'amount' => (int)($total * 100), // Convert to cents
-                    'currency' => 'idr',
-                    'metadata' => [
-                        'user_id' => Auth::id(),
-                        'nama_pembeli' => $request->nama_pembeli,
-                        'alamat_pembeli' => $request->alamat_pembeli,
-                        'payment_method' => $request->payment_method,
-                    ],
-                ]);
+            $validation = $this->paymentGateway->validatePaymentMethod(
+                $request->payment_method,
+                $request->payment_submethod
+            );
 
-                return response()->json([
-                    'success' => true,
-                    'clientSecret' => $paymentIntent->client_secret,
-                    'paymentIntentId' => $paymentIntent->id,
-                    'total' => $total,
-                ]);
-            } else {
-                // For other payment methods, return success without Stripe
-                return response()->json([
-                    'success' => true,
-                    'total' => $total,
-                    'payment_method' => $request->payment_method,
-                ]);
+            if (!$validation['valid']) {
+                return response()->json(['error' => $validation['error']], 400);
             }
-        } catch (\Exception $e) {
-            \Log::error('Payment Intent Error: ' . $e->getMessage());
-            return response()->json(['error' => 'Gagal membuat payment intent: ' . $e->getMessage()], 500);
-        }
-    }
 
-    /**
-     * Confirm payment and create transactions
-     */
-    public function confirmPayment(Request $request)
-    {
-        $request->validate([
-            'nama_pembeli' => 'required|string|max:255',
-            'alamat_pembeli' => 'required|string',
-            'payment_method' => 'required|in:card,ewallet,bank_transfer,installment',
-        ]);
-
-        try {
             $cartItems = Cart::where('user_id', Auth::id())
-                ->with('mainan')
+                ->with('mainan:id,nama,harga,stok')
                 ->get();
 
             if ($cartItems->isEmpty()) {
@@ -96,82 +54,150 @@ class PaymentController extends Controller
                 return $item->mainan->harga * $item->jumlah;
             });
 
-            $paymentIntentId = null;
-            $paymentStatus = 'pending';
-            $paymentDetails = null;
-
             if ($request->payment_method === 'card') {
-                if (!$request->has('payment_intent_id')) {
-                    return response()->json(['error' => 'Payment intent ID tidak ditemukan'], 400);
-                }
-
-                $paymentIntentId = $request->payment_intent_id;
-
-                try {
-                    $paymentIntent = PaymentIntent::retrieve($paymentIntentId);
-
-                    if ($paymentIntent->status !== 'succeeded') {
-                        return response()->json(['error' => 'Pembayaran belum berhasil. Status: ' . $paymentIntent->status], 400);
-                    }
-
-                    $paymentStatus = 'completed';
-                } catch (\Exception $e) {
-                    \Log::error('Payment Verification Error: ' . $e->getMessage());
-                    return response()->json(['error' => 'Gagal memverifikasi pembayaran: ' . $e->getMessage()], 400);
-                }
-            } elseif ($request->payment_method === 'ewallet') {
-                $paymentDetails = 'E-Wallet Payment - Pending Confirmation';
-                $paymentStatus = 'pending';
-            } elseif ($request->payment_method === 'bank_transfer') {
-                $paymentDetails = 'Bank Transfer - Menunggu konfirmasi transfer';
-                $paymentStatus = 'pending';
-            } elseif ($request->payment_method === 'installment') {
-                $paymentDetails = 'Cicilan 0% - Menunggu persetujuan';
-                $paymentStatus = 'pending';
-            }
-
-            $lastTransaction = null;
-
-            // Process each cart item
-            foreach ($cartItems as $cartItem) {
-                $mainan = $cartItem->mainan;
-
-                // Check stock
-                if ($mainan->stok < $cartItem->jumlah) {
-                    return response()->json(['error' => "Stok {$mainan->nama} tidak mencukupi!"], 400);
-                }
-
-                // Reduce stock
-                $mainan->stok -= $cartItem->jumlah;
-                $mainan->save();
-
-                // Create transaction
-                $lastTransaction = Transaction::create([
-                    'mainan_id' => $mainan->id,
+                $result = $this->paymentGateway->createPaymentIntent($total, [
+                    'user_id' => Auth::id(),
                     'nama_pembeli' => $request->nama_pembeli,
                     'alamat_pembeli' => $request->alamat_pembeli,
-                    'jumlah' => $cartItem->jumlah,
-                    'total_harga' => $mainan->harga * $cartItem->jumlah,
-                    'stripe_payment_intent_id' => $paymentIntentId,
-                    'payment_status' => $paymentStatus,
                     'payment_method' => $request->payment_method,
-                    'payment_details' => $paymentDetails,
-                    'paid_at' => $paymentStatus === 'completed' ? now() : null,
+                ]);
+
+                if (!$result['success']) {
+                    return response()->json(['error' => $result['error']], 500);
+                }
+
+                return response()->json([
+                    'success' => true,
+                    'clientSecret' => $result['clientSecret'],
+                    'paymentIntentId' => $result['paymentIntentId'],
+                    'total' => $total,
                 ]);
             }
 
-            // Clear cart
-            Cart::where('user_id', Auth::id())->delete();
-
             return response()->json([
                 'success' => true,
-                'message' => 'Pembayaran berhasil!',
-                'redirect' => route('payment.success', $lastTransaction->id)
+                'total' => $total,
+                'payment_method' => $request->payment_method,
+                'payment_submethod' => $request->payment_submethod,
             ]);
         } catch (\Exception $e) {
-            \Log::error('Confirm Payment Error: ' . $e->getMessage());
-            return response()->json(['error' => 'Gagal memproses pembayaran: ' . $e->getMessage()], 500);
+            Log::error('Create Payment Intent Error: ' . $e->getMessage());
+            return response()->json(['error' => 'Gagal membuat payment intent'], 500);
         }
+    }
+
+    /**
+     * Confirm payment and create transactions
+     */
+    public function confirmPayment(Request $request)
+    {
+        $request->validate([
+            'nama_pembeli' => 'required|string|max:255',
+            'alamat_pembeli' => 'required|string|max:1000',
+            'payment_method' => 'required|string',
+            'payment_submethod' => 'nullable|string',
+            'payment_intent_id' => 'nullable|string',
+        ]);
+
+        return DB::transaction(function () use ($request) {
+            try {
+                $validation = $this->paymentGateway->validatePaymentMethod(
+                    $request->payment_method,
+                    $request->payment_submethod
+                );
+
+                if (!$validation['valid']) {
+                    return response()->json(['error' => $validation['error']], 400);
+                }
+
+                $cartItems = Cart::where('user_id', Auth::id())
+                    ->with('mainan:id,nama,harga,stok')
+                    ->get();
+
+                if ($cartItems->isEmpty()) {
+                    return response()->json(['error' => 'Keranjang kosong'], 400);
+                }
+
+                $total = $cartItems->sum(function ($item) {
+                    return $item->mainan->harga * $item->jumlah;
+                });
+
+                $paymentIntentId = null;
+                $paymentStatus = 'pending';
+                $paymentDetails = null;
+
+                if ($request->payment_method === 'card') {
+                    if (!$request->has('payment_intent_id')) {
+                        return response()->json(['error' => 'Payment intent ID tidak ditemukan'], 400);
+                    }
+
+                    $verification = $this->paymentGateway->verifyPaymentIntent($request->payment_intent_id);
+
+                    if (!$verification['success']) {
+                        return response()->json(['error' => $verification['error']], 400);
+                    }
+
+                    if ($verification['status'] !== 'succeeded') {
+                        return response()->json([
+                            'error' => 'Pembayaran belum berhasil. Status: ' . $verification['status']
+                        ], 400);
+                    }
+
+                    $paymentIntentId = $request->payment_intent_id;
+                    $paymentStatus = 'completed';
+                } else {
+                    $paymentDetails = $this->paymentGateway->getPaymentDetails(
+                        $request->payment_method,
+                        $request->payment_submethod
+                    );
+                    $paymentStatus = 'pending';
+                }
+
+                $lastTransaction = null;
+
+                foreach ($cartItems as $cartItem) {
+                    $mainan = $cartItem->mainan;
+
+                    if ($mainan->stok < $cartItem->jumlah) {
+                        throw new \Exception("Stok {$mainan->nama} tidak mencukupi!");
+                    }
+
+                    $mainan->decrement('stok', $cartItem->jumlah);
+
+                    $lastTransaction = Transaction::create([
+                        'user_id' => Auth::id(),
+                        'mainan_id' => $mainan->id,
+                        'nama_pembeli' => $request->nama_pembeli,
+                        'alamat_pembeli' => $request->alamat_pembeli,
+                        'jumlah' => $cartItem->jumlah,
+                        'total_harga' => $mainan->harga * $cartItem->jumlah,
+                        'stripe_payment_intent_id' => $paymentIntentId,
+                        'payment_status' => $paymentStatus,
+                        'payment_method' => $request->payment_method,
+                        'payment_submethod' => $request->payment_submethod,
+                        'payment_details' => $paymentDetails,
+                        'paid_at' => $paymentStatus === 'completed' ? now() : null,
+                    ]);
+
+                    PaymentProcessorService::processPayment(
+                        $lastTransaction,
+                        $request->payment_method,
+                        $request->payment_submethod
+                    );
+                }
+
+                Cart::where('user_id', Auth::id())->delete();
+
+                return response()->json([
+                    'success' => true,
+                    'message' => 'Pembayaran berhasil diproses!',
+                    'redirect' => route('payment.success', $lastTransaction->id)
+                ]);
+            } catch (\Exception $e) {
+                Log::error('Confirm Payment Error: ' . $e->getMessage());
+                return response()->json(['error' => $e->getMessage()], 500);
+            }
+        });
     }
 
     /**
@@ -181,10 +207,12 @@ class PaymentController extends Controller
     {
         $currentUser = Auth::user();
 
-        // Verify that the transaction belongs to the current user
-        if (!$currentUser || $transaction->nama_pembeli !== $currentUser->name) {
+        // Check if user is owner of transaction using ID if available, fallback to name
+        if (!$currentUser || ($transaction->user_id && $transaction->user_id !== $currentUser->id) || (!$transaction->user_id && $transaction->nama_pembeli !== $currentUser->name)) {
             abort(403);
         }
+
+        $transaction->load('mainan:id,nama,gambar,harga');
 
         return view('public.payment-success', compact('transaction'));
     }

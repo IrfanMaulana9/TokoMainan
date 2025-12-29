@@ -13,12 +13,13 @@ return new class extends Migration
 {
     Schema::create('transactions', function (Blueprint $table) {
         $table->id();
-        $table->foreignId('mainan_id')->constrained()->onDelete('cascade'); // Terhubung ke tabel mainans
+        $table->foreignId('user_id')->nullable()->constrained()->onDelete('cascade');
+        $table->foreignId('mainan_id')->constrained()->onDelete('cascade');
         $table->string('nama_pembeli');
         $table->text('alamat_pembeli');
         $table->integer('jumlah');
         $table->bigInteger('total_harga');
-        $table->string('status')->default('pending'); // Status pesanan: pending, diproses, dikirim
+        $table->string('status')->default('pending');
         $table->timestamps();
     });
 }
